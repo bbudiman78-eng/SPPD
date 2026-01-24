@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Administrasi Dinas - V16.0 (Fitur Template & Upload)</title>
+  <style>
+    :root {
+      --primary-color: #2c3e50;
+      --secondary-color: #34495e;
+      --accent-color: #2980b9;
+      --success-color: #27ae60;
+      --danger-color: #c0392b;
+      --bg-light: #f4f7f6;
+      --text-dark: #333;
+      --border-color: #ddd;
+      --paper-width: 210mm;
+      --paper-height: 297mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg-light); color: var(--text-dark); display: flex; min-height: 100vh; }
+
+    aside {
+      width: 260px;
+      background-color: var(--primary-color);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100%;
+      overflow-y: auto;
+      z-index: 100;
+    }
+    aside h2 { padding: 20px; font-size: 1.2rem; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    aside nav button {
+      background: none; border: none; color: #ecf0f1; padding: 15px 20px;
+      text-align: left; width: 100%; cursor: pointer; transition: background 0.3s;
+      font-size: 0.9rem; display: flex; align-items: center; gap: 10px;
+    }
+    aside nav button:hover, aside nav button.active { background-color: var(--accent-color); border-left: 4px solid white; }
+
+    .print-all-btn {
+      margin-top: auto; background-color: var(--success-color); color: white; text-align: center; font-weight: bold;
+      border-top: 1px solid rgba(255,255,255,0.1); padding: 20px; cursor: pointer;
+    }
+    .print-all-btn:hover { background-color: #1e8449; }
+
+    main { margin-left: 260px; flex: 1; padding: 30px; overflow-y: auto; }
+    section { display: none; animation: fadeIn 0.3s ease-in-out; }
+    section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    h1 { margin-bottom: 20px; color: var(--primary-color); border-bottom: 2px solid var(--accent-color); padding-bottom: 10px; display: inline-block; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+    input[type="text"], input[type="number"], input[type="date"], textarea, select {
+      width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 1rem;
+    }
+    input[readonly], textarea[readonly] { background-color: #f9f9f9; cursor: not-allowed; }
+
+    .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-primary { background-color: var(--accent-color); color: white; }
+    .btn-success { background-color: var(--success-color); color: white; }
+    .btn-danger { background-color: var(--danger-color); color: white; }
+    .btn-secondary { background-color: #95a5a6; color: white; }
+    .btn-xs { padding: 5px 10px; font-size: 0.8rem; }
+
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background-color: #f8f9fa; font-weight: 600; }
+
+    /* Style khusus input breakdown di form */
+    .breakdown-inputs {
+      background-color: #f8f9fa;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 200px 100px 100px 150px auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px dashed #ccc;
+      padding-bottom: 5px;
+    }
+    .breakdown-row label { margin: 0; font-size: 0.8rem; }
+    .breakdown-row input { padding: 5px; font-size: 0.9rem; }
+    .breakdown-row .result-label { grid-column: 1 / -1; font-weight: bold; color: var(--accent-color); margin-top: 5px; }
+
+    .preview-wrapper { display: none; flex-direction: column; align-items: center; width: 100%; }
+
+    .paper {
+      background: white; width: var(--paper-width); min-height: var(--paper-height);
+      padding: 25mm; margin: 0 auto 20px auto; box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      position: relative; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: black;
+    }
+
+    /* Style Tabel Rincian di Kertas Kuitansi */
+    .kuitansi-table {
+        width: auto;
+        margin-left: 140px; 
+        margin-top: 5px;
+        margin-bottom: 20px;
+        border-collapse: collapse;
+        font-size: 10pt;
+    }
+    .kuitansi-table td {
+        padding: 2px 5px;
+        vertical-align: top;
+        border: none;
+    }
+    .kuitansi-table .col-desc { width: 250px; }
+    .kuitansi-table .col-calc { width: 220px; text-align: left; }
+    .kuitansi-table .col-total { 
+        width: 140px; 
+        text-align: right; 
+        white-space: nowrap; 
+    }
+    .kuitansi-table .row-total {
+        border-top: 1px solid black;
+        border-bottom: 1px double black;
+        font-weight: bold;
+    }
+
+    /* Style Footer 3 Kolom */
+    .kwt-footer-grid {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 40px;
+        clear: both;
+    }
+    .kwt-col {
+        width: 30%;
+        text-align: left;
+    }
+    .signature-space-sm { height: 70px; }
+    .nowrap-nip { white-space: nowrap; }
+
+    .doc-header { text-align: center; border-bottom: 3px double black; padding-bottom: 10px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+    .doc-header img { height: 80px; width: auto; }
+    .doc-header-text { text-transform: uppercase; }
+    .doc-header-text h2 { font-size: 16pt; margin: 0; font-weight: bold; }
+    .doc-header-text h3 { font-size: 14pt; margin: 5px 0 0 0; font-weight: normal; font-style: normal; }
+    .doc-header-text p { font-size: 9pt; margin: 2px 0 0 0; font-style: normal; }
+
+    .doc-title { text-align: center; font-weight: bold; text-decoration: underline; margin: 20px 0 30px 0; }
+
+    .doc-body table { width: 100%; margin-bottom: 20px; border: none; }
+    .doc-body td { vertical-align: top; padding: 1px 5px; border: none; }
+    .doc-body td.lbl-idx { width: 40px; text-align: center; }
+
+    .signature-section { margin-top: 30px; float: right; width: 250px; text-align: left; }
+    .signature-space { height: 80px; }
+
+    /* Style untuk item pengikut */
+    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 5px; }
+    .remove-row { color: red; cursor: pointer; font-weight: bold; margin-left: 10px; }
+    .sppd-follower-item { background: #f1f1f1; padding: 10px; margin-bottom: 5px; border-radius: 4px; border: 1px solid #ddd; }
+
+    .history-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+    .file-upload-area { border: 2px dashed #ccc; padding: 40px; text-align: center; border-radius: 10px; cursor: pointer; background: #fff; }
+    .file-upload-area:hover { background-color: #f9f9f9; border-color: var(--accent-color); }
+    iframe { width: 100%; height: 600px; border: 1px solid #ddd; margin-top: 20px; }
+    img.preview-img { max-width: 100%; margin-top: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+
+    #toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 4px; padding: 16px; position: fixed; z-index: 1000; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 17px; }
+    #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+    @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+    @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+    @media print {
+      body > * { visibility: hidden; }
+      #printContainer, #printAllContainer {
+        visibility: visible;
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%;
+        display: block !important;
+        z-index: 99999;
+        background: white;
+      }
+      #printContainer .paper, #printAllContainer .paper {
+        box-shadow: none;
+        margin: 0;
+        padding: 15mm;
+        width: 100%;
+        page-break-after: always;
+        break-after: page;
+      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+    }
+    #printContainer { display: none; }
+    #printAllContainer { display: none; }
+    .dev-credit { font-size: 10px; color: white; text-align: margin-right; }
+    
+    /* NEW STYLE FOR DOCS */
+    .doc-card {
+        background: white; border: 1px solid #ddd; padding: 15px; border-radius: 5px; margin-bottom: 10px;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .doc-icon { font-size: 24px; margin-right: 10px; }
+    .file-type-pdf { color: #e74c3c; }
+    .file-type-word { color: #2980b9; }
+    .file-type-excel { color: #27ae60; }
+  </style>
+</head>
+
+<body>
+  <aside>
+    <h2>SIMPERDA</h2>
+    <nav>
+      <button onclick="showSection('dashboard', this)" class="active">🏠 Data Pegawai</button>
+      <button onclick="showSection('history', this)">📂 Riwayat Dokumen</button>
+      <button onclick="showSection('spt', this)">📄 Buat SPT</button>
+      <button onclick="showSection('sppd', this)">🚌 Buat SPPD</button>
+      <button onclick="showSection('kuitansi', this)">💰 Buat Kuitansi</button>
+      <button onclick="showSection('laporan', this)">📑 Laporan Perjalanan</button>
+      <button onclick="showSection('docs', this)">📂 Manajemen Dokumen</button>
+      <button onclick="showSection('upload', this)">🔍 Upload & Preview</button>
+      <button onclick="showSection('settings', this)">⚙️ Pengaturan</button>
+    </nav>
+       <p><span>&copy;<span class="dev-credit">2026budman78</span></span></p>
+    <div class="print-all-btn" onclick="printAllDocuments()">🖨️ CETAK KESELURUHAN</div>
+  </aside>
+
+  <main>
+    <div id="toast">Pesan Notifikasi</div>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="active">
+      <h1>Data Pegawai</h1>
+      <div class="table-container">
+        <div style="padding: 15px; border-bottom: 1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+          <h3>Daftar Pegawai</h3>
+          <div>
+            <button class="btn btn-danger btn-xs" onclick="resetData()">🗑️ Reset Data (Force)</button>
+            <button class="btn btn-primary" onclick="openAddEmployeeModal()">+ Tambah Pegawai</button>
+          </div>
+        </div>
+        <table id="employeeTable">
+          <thead>
+            <tr>
+              <th>Jenis ID</th>
+              <th>NIP/NIPPK</th>
+              <th>Nama</th>
+              <th>Jabatan</th>
+              <th>Golongan</th>
+              <th>Gaji/Tingkat/Umur</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Modal -->
+      <div id="employeeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:200; align-items:center; justify-content:center;">
+        <div style="background:white; padding:20px; border-radius:8px; width:500px; max-height: 90vh; overflow-y: auto;">
+          <h3 style="margin-bottom:15px;">Form Pegawai</h3>
+          <input type="hidden" id="editIndex" />
+          <div class="form-grid">
+            <div class="form-group"><label>Jenis Identitas</label>
+                <select id="inputType">
+                    <option value="NIP">NIP</option>
+                    <option value="NIPPPK">NIPPPK</option>
+                </select>
+            </div>
+            <div class="form-group"><label>NIP / NIPPPK</label><input type="text" id="inputNIP" /></div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label>Nama</label><input type="text" id="inputNama" /></div>
+            <div class="form-group"><label>Jabatan</label><input type="text" id="inputJabatan" /></div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label>Golongan/Pangkat</label><input type="text" id="inputGolongan" /></div>
+            <div class="form-group"><label>Gaji Pokok</label><input type="text" id="inputGaji" placeholder="Rp 4.000.000" /></div>
+          </div>
+
+          <h4 style="margin: 10px 0 5px 0; border-bottom: 1px solid #ddd;">Data Tambahan (Untuk SPPD)</h4>
+          <div class="form-grid">
+            <div class="form-group"><label>Tingkat Perjalanan</label><input type="text" id="inputTingkat" placeholder="V / III / IV" /></div>
+            <div class="form-group"><label>Umur</label><input type="number" id="inputUmur" placeholder="45" /></div>
+          </div>
+          <div class="form-group">
+            <label>Hubungan Keluarga</label>
+            <input type="text" id="inputHubungan" placeholder="Istri/Suami/Anak" />
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button class="btn btn-secondary" onclick="closeEmployeeModal()">Batal</button>
+            <button class="btn btn-primary" onclick="saveEmployee()">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="history">
+      <h1>Riwayat Dokumen</h1>
+      <div class="history-actions no-print">
+        <button class="btn btn-secondary" onclick="exportData()">💾 Backup Data (Simpan ke Laptop)</button>
+        <input type="file" id="importFile" style="display:none" onchange="importData(this)" />
+        <button class="btn btn-success" onclick="document.getElementById('importFile').click()">📂 Restore Data (Buka dari Laptop)</button>
+      </div>
+      <div class="table-container">
+        <table id="historyTable">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Jenis Dokumen</th>
+              <th>Subjek / Pegawai</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SPT -->
+    <section id="spt">
+      <h1>Surat Perintah Tugas (SPT)</h1>
+      <div class="no-print">
+        <div class="form-grid">
+          <div class="form-group"><label>Nomor Surat</label><input type="text" id="sptNo" value="000.1.2.3/.../SPT/UM/2024"></div>
+          <div class="form-group"><label>Dasar</label><textarea id="sptDasar">DPA Dinas Perpustakaan dan Kearsipan Daerah Kabupaten Sambas Tahun Anggaran 2026.</textarea></div>
+          <div class="form-group"><label>Untuk / Maksud</label><textarea id="sptMaksud">Dalam Rangka Koordinasi ...</textarea></div>
+
+          <div class="form-group">
+            <label>Penandatangan</label>
+            <select id="sptSignerType" onchange="changeSPTSigner()">
+              <option value="sekda">Sekretaris Daerah</option>
+              <option value="kadis">Kepala Dinas</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Tempat Keluar</label><input type="text" id="sptTempat" value="SAMBAS"></div>
+          <div class="form-group"><label>Tanggal Keluar (Pilih Tanggal)</label><input type="date" id="sptTanggalKeluar"></div>
+        </div>
+
+        <h3>Daftar Pegawai yang Diperintahkan</h3>
+        <div id="sptPegawaiList"></div>
+        <button class="btn btn-secondary" onclick="addSPTRow()" style="margin-top:10px;">+ Tambah Pegawai</button>
+        <div style="margin-top:20px;"><button class="btn btn-primary" onclick="updateSPTPreview()">Update Preview</button></div>
+      </div>
+
+      <div class="preview-wrapper" id="sptPreviewWrapper">
+        <div class="paper" id="sptPaper"></div>
+        <div class="no-print" style="text-align:center; margin-top:10px;">
+          <button class="btn btn-success" onclick="printSection('sptPaper')">🖨️ Cetak SPT Ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPPD -->
+    <section id="sppd">
+      <h1>Surat Perintah Perjalanan Dinas (SPPD)</h1>
+      <div class="no-print">
+        <div class="form-grid">
+          <div class="form-group"><label>Nomor SPPD</label><input type="text" id="sppdNo" value="000.1.2.3/.../SPPD/DPKD-A"></div>
+          <div class="form-group"><label>Tahun Anggaran</label><input type="number" id="sppdTahun" value="2026"></div>
+          <div class="form-group"><label>Pegawai Utama</label><select id="sppdPegawaiSelect" onchange="fillSPPDData()"><option value="">-- Pilih Pegawai --</option></select></div>
+          <div class="form-group"><label>Maksud Perjalanan</label><textarea id="sppdMaksud">Dalam rangka mengikuti pameran kearsipan...</textarea></div>
+          <div class="form-group"><label>Tempat (Berangkat - Tujuan)</label><div class="row"><input type="text" id="sppdAsal" value="Sambas"><span>ke</span><input type="text" id="sppdTujuan" value="Pontianak"></div></div>
+          <div class="form-group"><label>Tanggal</label><div class="row"><input type="date" id="sppdTglBerangkat"><span>s/d</span><input type="date" id="sppdTglKembali"></div></div>
+          <div class="form-group"><label>Alat Angkut</label>
+            <select id="sppdAngkut">
+              <option value="Kendaraan Dinas">Kendaraan Dinas</option>
+              <option value="Taksi">Taksi</option>
+              <option value="Bus">Bus</option>
+              <option value="Pesawat Udara">Pesawat Udara</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Keterangan Lain-lain</label><input type="text" id="sppdKetLain" value=""></div>
+        </div>
+
+        <h3>Pengikut</h3>
+        <div id="sppdFollowerList"></div>
+        <button class="btn btn-secondary" onclick="addSPPDFollowerRow()" style="margin-top:10px;">+ Tambah Pengikut (Otomatis)</button>
+        <div style="margin-top:20px;"><button class="btn btn-primary" onclick="updateSPPDPreview()">Update Preview</button></div>
+      </div>
+
+      <div class="preview-wrapper" id="sppdPreviewWrapper">
+        <div class="paper" id="sppdPaper"></div>
+        <div class="no-print" style="text-align:center; margin-top:10px;">
+          <button class="btn btn-success" onclick="printSection('sppdPaper')">🖨️ Cetak SPPD Ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KUITANSI -->
+    <section id="kuitansi">
+      <h1>Kuitansi</h1>
+      <div class="no-print">
+        <div class="form-grid">
+          <div class="form-group"><label>Nomor Kuitansi</label><input type="text" id="kwtNo"></div>
+          <div class="form-group"><label>Tahun Anggaran</label><input type="number" id="kwtTahun" value="2024"></div>
+          <div class="form-group"><label>Tanggal Dibukukan</label><input type="date" id="kwtBukuTgl"></div>
+          <div class="form-group"><label>No Dibukukan</label><input type="text" id="kwtBukuNo" placeholder="Contoh: BKU/01/I/2026"></div>
+          <div class="form-group"><label>Sudah Terima Dari</label><input type="text" id="kwtDari" value="Bendahara Pengeluaran"></div>
+          <div class="form-group"><label>Untuk Pengeluaran</label><textarea id="kwtUntuk">Biaya perjalanan dinas...</textarea></div>
+          
+          <div class="form-group">
+            <label>Pilih Penerima (Pegawai)</label>
+            <select id="kwtPegawaiSelect" onchange="autoFillKuitansi()">
+                <option value="">-- Pilih Pegawai --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group"><label><u>Nama Penerima</u></label><input type="text" id="kwtPenerima"></div>
+            <div class="form-group"><label>NIP Penerima</label><input type="text" id="kwtNIPPenerima"></div>
+        </div>
+
+        <!-- Bagian Rincian -->
+        <div class="breakdown-inputs">
+          <h4 style="margin-bottom:10px; border-bottom:1px solid #ccc;">Rincian Biaya (Otomatis)</h4>
+          
+          <div class="breakdown-row">
+            <label>uang Harian</label>
+            <input type="number" id="kwtHarianOH" value="2" placeholder="OH">
+            <input type="number" id="kwtHarianRate" value="380000" placeholder="Rp">
+            <label>@ x Rp</label>
+          </div>
+
+          <div class="breakdown-row">
+            <label>biaya penginapan</label>
+            <input type="number" id="kwtInapOH" value="1" placeholder="OH">
+            <input type="number" id="kwtInapRate" value="1125000" placeholder="Rp">
+            <label>x <input type="number" id="kwtInapPct" value="30" style="width:50px; display:inline;">%</label>
+          </div>
+
+          <div class="breakdown-row">
+            <label>biaya Taksi PP</label>
+            <label>@ Rp</label>
+            <input type="number" id="kwtTaksiRate" value="100000" placeholder="Rp">
+            <label>x <input type="number" id="kwtTaksiQty" value="2" style="width:50px; display:inline;"></label>
+          </div>
+          
+          <div class="breakdown-row" style="border-bottom:none;">
+            <label>biaya transportasi</label>
+            <label>Nominal (Rp)</label>
+            <input type="number" id="kwtTiket" value="0" placeholder="Rp Tiket">
+            <div></div>
+          </div>
+          <div class="breakdown-row" style="border-bottom:none;">
+            <label>uang representasi</label>
+            <label>Nominal (Rp)</label>
+            <input type="number" id="kwtTiket1" value="0" placeholder="Rp Tiket">
+            <div></div>
+          </div>
+          
+          <div class="result-label">
+            Total Terhitung: Rp. <span id="kwtCalcPreview">0</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="background:#e8f8f5; padding:10px; border:1px solid #27ae60; border-radius:4px;">
+            <label style="color:#27ae60;">Jumlah Uang (Otomatis dari Rincian)</label>
+            <input type="number" id="kwtJumlah" readonly style="background-color: #fff; border-color: #ccc; font-weight:bold; color:#27ae60;">
+        </div>
+
+        <button class="btn btn-primary" onclick="updateKuitansi()">Update Preview</button>
+      </div>
+      <div class="preview-wrapper" id="kuitansiPreviewWrapper">
+        <div class="paper" id="kuitansiPaper"></div>
+        <div class="no-print" style="text-align:center; margin-top:10px;">
+          <button class="btn btn-success" onclick="printSection('kuitansiPaper')">🖨️ Cetak Kuitansi Ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAPORAN -->
+    <section id="laporan">
+      <h1>Laporan Perjalanan Dinas</h1>
+      <div class="no-print">
+        <div class="form-grid">
+          <div class="form-group"><label>Dasar</label><textarea id="lapDasar">1. DPA ... 2. Surat Undangan...</textarea></div>
+          
+          <!-- PELAKSANA -->
+          <div class="form-group"><label>Pelaksana</label><select id="lapPelaksana"><option value="">-- Pilih --</option></select></div>
+          
+          <!-- PENGIKUT -->
+          <div class="form-group">
+            <label>Pengikut</label>
+            <div id="laporanFollowerList"></div>
+            <button class="btn btn-secondary btn-xs" onclick="addLaporanFollowerRow()" style="margin-top:5px;">+ Tambah</button>
+          </div>
+
+          <div class="form-group"><label>Waktu</label><input type="text" id="lapWaktu" value="19 s/d 23 Januari 2025"></div>
+          <div class="form-group"><label>Tempat</label><input type="text" id="lapTempat" value="Dinas Provinsi..."></div>
+          <div class="form-group"><label>Maksud</label><textarea id="lapMaksud">Dalam rangka mengikuti pameran...</textarea></div>
+          <div class="form-group" style="grid-column: 1 / -1;"><label>Hasil</label><textarea id="lapHasil" style="height:200px;">Pameran Kearsipan Dilaksanakan...</textarea></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="updateLaporanPreview()">Update Preview</button>
+      </div>
+      <div class="preview-wrapper" id="laporanPreviewWrapper">
+        <div class="paper" id="laporanPaper"></div>
+        <div class="no-print" style="text-align:center; margin-top:10px;">
+          <button class="btn btn-success" onclick="printSection('laporanPaper')">🖨️ Cetak Laporan Ini</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCS (NEW FEATURE) -->
+    <section id="docs">
+      <h1>Manajemen Dokumen</h1>
+      
+      <div class="form-grid">
+          <!-- TEMPLATE SECTION -->
+          <div style="background:white; padding:20px; border-radius:8px; border:1px solid #ddd;">
+              <h2>📑 Template Dokumen</h2>
+              <p style="font-size:0.9rem; color:#666; margin-bottom:15px;">Simpan format standar (Word/Excel) agar mudah diakses.</p>
+              
+              <div class="form-group">
+                  <label>Upload Baru (PDF/Doc/Xls)</label>
+                  <input type="file" id="templateInput" accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="handleTemplateUpload(this)">
+              </div>
+              
+              <div id="templateList" style="margin-top:15px; max-height:400px; overflow-y:auto;">
+                  <!-- Template items rendered here -->
+              </div>
+          </div>
+
+          <!-- LAMPIRAN / ARSIP SECTION -->
+          <div style="background:white; padding:20px; border-radius:8px; border:1px solid #ddd;">
+              <h2>📂 Arsip & Lampiran (Multi-File)</h2>
+              <p style="font-size:0.9rem; color:#666; margin-bottom:15px;">Upload banyak file sekaligus untuk diarsipkan (Contoh: SPT Scan, Tiket, Nota).</p>
+              
+              <div class="form-group">
+                  <label>Upload Beberapa File (PDF/Doc/Xls)</label>
+                  <input type="file" id="archiveInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png" onchange="handleArchiveUpload(this)">
+              </div>
+              
+              <div id="archiveList" style="margin-top:15px; max-height:400px; overflow-y:auto;">
+                  <!-- Archive items rendered here -->
+              </div>
+          </div>
+      </div>
+    </section>
+
+    <!-- UPLOAD (LEGACY PREVIEW) -->
+    <section id="upload">
+      <h1>Upload & Preview (Cepat)</h1>
+      <p style="margin-bottom:15px; color:#666;">Fitur ini hanya untuk melihat lampiran secara cepat (tidak disimpan permanen).</p>
+      <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
+        <h3>📁 Klik untuk Upload Dokumen (PDF / Gambar)</h3>
+        <p>Dokumen akan ditampilkan di bawah ini untuk dilihat.</p>
+        <input type="file" id="fileInput" hidden accept=".pdf,image/*" onchange="handleFileUpload(this)">
+      </div>
+      <div id="uploadPreview"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings">
+      <h1>Pengaturan Aplikasi</h1>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Upload Logo Dinas</label>
+          <input type="file" id="settingLogo" accept="image/*" onchange="handleLogoUpload(this)">
+          <img id="logoPreview" src="" alt="Logo" style="max-height: 100px; margin-top:10px; display:none;">
+        </div>
+        <div class="form-group"><label>Nama Kadis</label><input type="text" id="settingKadisNama" value="H. IZAMI, S.Pd., M.M."></div>
+        <div class="form-group"><label>NIP Kadis</label><input type="text" id="settingKadisNIP" value="19700506 199803 1 003"></div>
+        <div class="form-group"><label>Pangkat Kadis</label><input type="text" id="settingKadisPangkat" value="Pembina Tingkat I IV/b"></div>
+      </div>
+
+      <h3 style="margin: 20px 0 10px 0;">Data Sekretaris Daerah (Untuk SPT)</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Nama Sekda</label><input type="text" id="settingSekdaNama" value="Ir. Fery Madagaskar, M.Si"></div>
+        <div class="form-group"><label>NIP Sekda</label><input type="text" id="settingSekdaNIP" value="19661009 199403 1 008"></div>
+        <div class="form-group"><label>Pangkat Sekda</label><input type="text" id="settingSekdaPangkat" value="Pembina Utama Madya /IVd"></div>
+      </div>
+
+      <h3 style="margin: 20px 0 10px 0;">Data Bendahara (Untuk Kuitansi)</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Nama Bendahara</label><input type="text" id="settingBendaharaNama" value="Rudi Hidayat, A.Ma"></div>
+        <div class="form-group"><label>NIP Bendahara</label><input type="text" id="settingBendaharaNIP" value="19730208 200801 1 015"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="saveSettings()">Simpan Pengaturan</button>
+    </section>
+  </main>
+
+  <!-- CONTAINER CETAK DI LUAR MAIN (FIX PRINT) -->
+  <div id="printAllContainer"></div>
+  <div id="printContainer"></div>
+
+<script>
+  // --- DATA & STATE ---
+  let employees = [
+    { type: 'NIP', nip: '19740614 200701 2 020', nama: 'Yusnani, S.H.', jabatan: 'Kasubag Umum', golongan: 'Penata (III/c)', tingkat: 'IV', umur: 45, hubungan: '-' },
+    { type: 'NIPPPK', nip: '20010101 201001 1 001', nama: 'ERLINA, S.I.P', jabatan: 'Staf', golongan: 'Pengatur Tk.I', tingkat: 'III', umur: 30, hubungan: '-' }
+  ];
+  let documentsHistory = [];
+  let sppdFollowers = [];
+  let laporanFollowers = []; 
+  let templates = []; // NEW STATE
+  let fileArchive = []; // NEW STATE
+
+  let settings = {
+    logoUrl: null,
+    kadis: { nama: 'H. IZAMI, S.Pd., M.M.', nip: '19700506 199803 1 003', pangkat: 'Pembina Tingkat I IV/b' },
+    sekda: { nama: 'Ir. Fery Madagaskar, M.Si', nip: '19661009 199403 1 008', pangkat: 'Pembina Utama Madya /IVd' },
+    bendahara: { nama: 'Rudi Hidayat, A.Ma', nip: '19730208 200801 1 015' }
+  };
+
+  // --- INIT ---
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      loadFromLocalStorage();
+      renderEmployeeTable();
+      populateSelects();
+      addSPTRow();
+      renderHistory();
+      renderDocs(); // NEW RENDER
+
+      const dt = document.getElementById('sptTanggalKeluar');
+      if (dt) dt.valueAsDate = new Date();
+
+      const b = document.getElementById('sppdTglBerangkat');
+      const k = document.getElementById('sppdTglKembali');
+      if (b && !b.value) b.valueAsDate = new Date();
+      if (k && !k.value) {
+        const d = new Date(); d.setDate(d.getDate() + 1);
+        k.valueAsDate = d;
+      }
+
+      updateKuitansiCalc();
+
+    } catch (e) {
+      alert("Terjadi kesalahan saat memuat data. Silakan tekan tombol 'Reset Data'.");
+      console.error(e);
+    }
+  });
+
+  // --- NAVIGATION ---
+  function showSection(id, btnEl) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('aside nav button').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+  }
+
+  // --- STORAGE / HISTORY ---
+  function saveToLocalStorage() {
+    // Cek ukuran data sebelum simpan untuk hindari error QuotaExceeded
+    try {
+        const data = { employees, history: documentsHistory, settings, templates, fileArchive };
+        const json = JSON.stringify(data);
+        
+        // Cek limit kasar (5MB = ~5.000.000 karakter, tapi aman di 3.000.000)
+        if (json.length > 3000000) {
+            alert("PERINGATAN: Penyimpanan hampir penuh! Hapus beberapa file di 'Manajemen Dokumen' agar data tidak hilang.");
+            // Tetap coba simpan, tapi user diingatkan
+        }
+        
+        localStorage.setItem('sambasDinasData', json);
+    } catch (e) {
+        alert("GAGAL SIMPAN: Penyimpanan Penuh! Browser LocalStorage terbatas (max ~5MB). Silakan hapus file lama di menu Manajemen Dokumen.");
+    }
+  }
+
+  function loadFromLocalStorage() {
+    const data = localStorage.getItem('sambasDinasData');
+    if (!data) return;
+
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed.employees) employees = parsed.employees;
+      if (parsed.history) documentsHistory = parsed.history;
+      if (parsed.settings) settings = parsed.settings;
+      if (parsed.templates) templates = parsed.templates;
+      if (parsed.fileArchive) fileArchive = parsed.fileArchive;
+
+      settings.logoUrl ??= null;
+      settings.kadis ??= { nama:'', nip:'', pangkat:'' };
+      settings.sekda ??= { nama:'', nip:'', pangkat:'' };
+      settings.bendahara ??= { nama:'', nip:'' };
+
+      const lp = document.getElementById('logoPreview');
+      if (lp) {
+        lp.src = settings.logoUrl || '';
+        lp.style.display = settings.logoUrl ? 'block' : 'none';
+      }
+      fillSettingsForm();
+
+      let needsSave = false;
+      employees.forEach((emp, i) => {
+        if (emp.type === undefined) { employees[i].type = 'NIP'; needsSave = true; }
+        if (emp.gaji === undefined) { employees[i].gaji = ''; needsSave = true; }
+        if (emp.tingkat === undefined) { employees[i].tingkat = ''; needsSave = true; }
+        if (emp.umur === undefined) { employees[i].umur = ''; needsSave = true; }
+        if (emp.hubungan === undefined) { employees[i].hubungan = '-'; needsSave = true; }
+      });
+      if (needsSave) saveToLocalStorage();
+
+    } catch (e) {
+      console.error("Gagal memuat data:", e);
+      // localStorage.removeItem('sambasDinasData'); // Jangan auto reset jika error read, user bisa kehilangan data jika koneksi putus
+    }
+  }
+
+  function resetData() {
+    if (confirm("Anda yakin ingin menghapus semua data dan mereset aplikasi ke keadaan awal?")) {
+      localStorage.removeItem('sambasDinasData');
+      location.reload();
+    }
+  }
+
+  function addToHistory(type, subject, data) {
+    const record = {
+      id: Date.now(),
+      date: new Date().toLocaleString('id-ID'),
+      type, subject, data
+    };
+    documentsHistory.unshift(record);
+    saveToLocalStorage();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const tbody = document.querySelector('#historyTable tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    documentsHistory.forEach(doc => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${doc.date}</td>
+        <td><b>${doc.type}</b></td>
+        <td>${doc.subject}</td>
+        <td>
+          <button class="btn btn-primary btn-xs" onclick="loadHistoryItem(${doc.id})">Muat</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteHistoryItem(${doc.id})">Hapus</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function loadHistoryItem(id) {
+    const item = documentsHistory.find(d => d.id === id);
+    if (!item) return;
+
+    if (item.type === 'SPT') {
+      showSection('spt', document.querySelector("aside nav button[onclick*=\"showSection('spt'\"]"));
+      document.getElementById('sptNo').value = item.data.no || '';
+      document.getElementById('sptDasar').value = item.data.dasar || '';
+      document.getElementById('sptMaksud').value = item.data.maksud || '';
+      showToast("Data SPT dimuat. Silakan periksa kembali.");
+    } else {
+      showToast("Muat riwayat untuk jenis ini belum diaktifkan.");
+    }
+  }
+
+  function deleteHistoryItem(id) {
+    if (confirm('Hapus riwayat ini?')) {
+      documentsHistory = documentsHistory.filter(d => d.id !== id);
+      saveToLocalStorage();
+      renderHistory();
+    }
+  }
+
+  function exportData() {
+    const data = { employees, history: documentsHistory, settings, templates, fileArchive };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data));
+    const a = document.createElement('a');
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", "Backup_SambasDinas_" + Date.now() + ".json");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Data berhasil didownload ke laptop.");
+  }
+
+  function importData(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        employees = parsed.employees || [];
+        documentsHistory = parsed.history || [];
+        settings = parsed.settings || settings;
+        templates = parsed.templates || [];
+        fileArchive = parsed.fileArchive || [];
+        
+        saveToLocalStorage();
+        location.reload();
+      } catch (err) {
+        alert("Format file salah!");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- HELPER: GET NIP LABEL ---
+  function getNipDisplay(emp) {
+      const label = emp.type === 'NIPPPK' ? 'NIPPPK' : 'NIP';
+      return `${label}. ${emp.nip || ''}`;
+  }
+
+  function getNipLabel(emp) {
+      return emp.type === 'NIPPPK' ? 'NIPPPK' : 'NIP';
+  }
+
+  // --- PEGAWAI CRUD ---
+  function renderEmployeeTable() {
+    const tbody = document.querySelector('#employeeTable tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    employees.forEach((emp, index) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${emp.type || 'NIP'}</td>
+        <td>${emp.nip || ''}</td>
+        <td>${emp.nama || ''}</td>
+        <td>${emp.jabatan || ''}</td>
+        <td>${emp.golongan || ''}</td>
+        <td><small>${emp.tingkat ? 'Lvl ' + emp.tingkat : '-'}</small></td>
+        <td>
+          <button class="btn btn-secondary btn-xs" onclick="editEmployee(${index})">Edit</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteEmployee(${index})">Hapus</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    populateSelects();
+  }
+
+  function openAddEmployeeModal() {
+    document.getElementById('editIndex').value = '';
+    document.getElementById('inputType').value = 'NIP';
+    document.getElementById('inputNIP').value = '';
+    document.getElementById('inputNama').value = '';
+    document.getElementById('inputJabatan').value = '';
+    document.getElementById('inputGolongan').value = '';
+    document.getElementById('inputGaji').value = '';
+    document.getElementById('inputTingkat').value = '';
+    document.getElementById('inputUmur').value = '';
+    document.getElementById('inputHubungan').value = '-';
+    document.getElementById('employeeModal').style.display = 'flex';
+  }
+
+  function closeEmployeeModal() { document.getElementById('employeeModal').style.display = 'none'; }
+
+  function saveEmployee() {
+    const index = document.getElementById('editIndex').value;
+    const data = {
+      type: document.getElementById('inputType').value,
+      nip: document.getElementById('inputNIP').value.trim(),
+      nama: document.getElementById('inputNama').value.trim(),
+      jabatan: document.getElementById('inputJabatan').value.trim(),
+      golongan: document.getElementById('inputGolongan').value.trim(),
+      gaji: document.getElementById('inputGaji').value.trim(),
+      tingkat: document.getElementById('inputTingkat').value.trim(),
+      umur: document.getElementById('inputUmur').value,
+      hubungan: document.getElementById('inputHubungan').value.trim()
+    };
+    if (!data.nip || !data.nama) return showToast("NIP & Nama wajib diisi");
+
+    data.gaji ||= '';
+    data.tingkat ||= '';
+    data.umur ||= '';
+    data.hubungan ||= '-';
+
+    if (index !== '') employees[index] = data;
+    else employees.push(data);
+
+    closeEmployeeModal();
+    renderEmployeeTable();
+    saveToLocalStorage();
+    showToast("Data pegawai disimpan");
+  }
+
+  function editEmployee(index) {
+    const emp = employees[index];
+    document.getElementById('editIndex').value = index;
+    document.getElementById('inputType').value = emp.type || 'NIP';
+    document.getElementById('inputNIP').value = emp.nip || '';
+    document.getElementById('inputNama').value = emp.nama || '';
+    document.getElementById('inputJabatan').value = emp.jabatan || '';
+    document.getElementById('inputGolongan').value = emp.golongan || '';
+    document.getElementById('inputGaji').value = emp.gaji || '';
+    document.getElementById('inputTingkat').value = emp.tingkat || '';
+    document.getElementById('inputUmur').value = emp.umur || '';
+    document.getElementById('inputHubungan').value = emp.hubungan || '-';
+    document.getElementById('employeeModal').style.display = 'flex';
+  }
+
+  function deleteEmployee(index) {
+    if (confirm('Hapus?')) {
+      employees.splice(index, 1);
+      renderEmployeeTable();
+      saveToLocalStorage();
+      showToast("Pegawai dihapus");
+    }
+  }
+
+  function populateSelects() {
+    const sppdSel = document.getElementById('sppdPegawaiSelect');
+    const lapSel = document.getElementById('lapPelaksana');
+    const kwtSel = document.getElementById('kwtPegawaiSelect');
+    
+    if (!sppdSel || !lapSel || !kwtSel) return;
+
+    sppdSel.innerHTML = `<option value="">-- Pilih Pegawai --</option>`;
+    lapSel.innerHTML = `<option value="">-- Pilih Pegawai --</option>`;
+    kwtSel.innerHTML = `<option value="">-- Pilih Pegawai --</option>`;
+
+    employees.forEach((e, idx) => {
+      const opt1 = document.createElement('option');
+      opt1.value = String(idx);
+      opt1.textContent = e.nama;
+      sppdSel.appendChild(opt1);
+
+      const opt2 = document.createElement('option');
+      opt2.value = String(idx);
+      opt2.textContent = e.nama;
+      lapSel.appendChild(opt2);
+
+      const opt3 = document.createElement('option');
+      opt3.value = String(idx);
+      opt3.textContent = e.nama;
+      kwtSel.appendChild(opt3);
+    });
+  }
+
+  function autoFillKuitansi() {
+    const val = document.getElementById('kwtPegawaiSelect').value;
+    if (val === '') return;
+    const emp = employees[Number(val)];
+    document.getElementById('kwtPenerima').value = emp.nama;
+    document.getElementById('kwtNIPPenerima').value = emp.nip;
+  }
+
+  // --- SETTINGS ---
+  function fillSettingsForm() {
+    document.getElementById('settingKadisNama').value = settings.kadis?.nama || '';
+    document.getElementById('settingKadisNIP').value = settings.kadis?.nip || '';
+    document.getElementById('settingKadisPangkat').value = settings.kadis?.pangkat || '';
+    document.getElementById('settingSekdaNama').value = settings.sekda?.nama || '';
+    document.getElementById('settingSekdaNIP').value = settings.sekda?.nip || '';
+    document.getElementById('settingSekdaPangkat').value = settings.sekda?.pangkat || '';
+    document.getElementById('settingBendaharaNama').value = settings.bendahara?.nama || '';
+    document.getElementById('settingBendaharaNIP').value = settings.bendahara?.nip || '';
+  }
+
+  function saveSettings() {
+    settings.kadis = settings.kadis || {};
+    settings.sekda = settings.sekda || {};
+    settings.bendahara = settings.bendahara || {};
+
+    settings.kadis.nama = document.getElementById('settingKadisNama').value;
+    settings.kadis.nip = document.getElementById('settingKadisNIP').value;
+    settings.kadis.pangkat = document.getElementById('settingKadisPangkat').value;
+    settings.sekda.nama = document.getElementById('settingSekdaNama').value;
+    settings.sekda.nip = document.getElementById('settingSekdaNIP').value;
+    settings.sekda.pangkat = document.getElementById('settingSekdaPangkat').value;
+    settings.bendahara.nama = document.getElementById('settingBendaharaNama').value;
+    settings.bendahara.nip = document.getElementById('settingBendaharaNIP').value;
+
+    saveToLocalStorage();
+    showToast("Pengaturan disimpan");
+  }
+
+  function handleLogoUpload(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        settings.logoUrl = e.target.result;
+        const lp = document.getElementById('logoPreview');
+        lp.src = settings.logoUrl;
+        lp.style.display = 'block';
+        saveToLocalStorage();
+        showToast("Logo disimpan");
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  // --- DOC GENERATORS ---
+  function getHeaderHTML(isSPT, signerType) {
+    let logo = settings.logoUrl ? `<img src="${settings.logoUrl}" alt="Logo">` : '';
+    if (isSPT && signerType === 'sekda') {
+      return `
+        <div class="doc-header">
+          ${logo}
+          <div class="doc-header-text">
+            <h2>PEMERINTAH KABUPATEN SAMBAS</h2>
+            <h3>SEKRETARIAT DAERAH</h3>
+            <p>Jalan Pembangunan Sambas Nomor 82, Kec. Sambas, Sambas, Kalimantan Barat (79462)<br>
+            Telp. (0562) 392454 Fax. (0562) 392443 Pos-el : setda.kab.sambas@gmail.com<br>
+            Laman : www.setdasambas.go.id</p>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="doc-header">
+        ${logo}
+        <div class="doc-header-text">
+          <h2>PEMERINTAH KABUPATEN SAMBAS</h2>
+          <h3>DINAS PERPUSTAKAAN DAN KEARSIPAN DAERAH</h3>
+          <p>Jalan Sukaramai Sambas Nomor, Kec. Sambas, Sambas, Kalimantan Barat (79462)<br>
+          Telp. (0562) 392236 Fax. (0562) 392236 Pos-el : dpkdkabsambas@gmail.com<br>
+          Laman : http://disperpusipda.sambas.go.id</p>
+        </div>
+      </div>`;
+  }
+
+  function formatDateIndo(dateString) {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return '-';
+    const options = { day: 'numeric', month: 'long', year: 'numeric' };
+    return date.toLocaleDateString('id-ID', options).toUpperCase();
+  }
+
+  function formatDateLongID(dateString) {
+    if (!dateString) return '-';
+    const d = new Date(String(dateString).length === 10 ? (dateString + 'T00:00:00') : dateString);
+    if (isNaN(d.getTime())) return '-';
+    const options = { day: 'numeric', month: 'long', year: 'numeric' };
+    return d.toLocaleDateString('id-ID', options);
+  }
+  function changeSPTSigner() { updateSPTPreview(); }
+
+  function addSPTRow() {
+    const container = document.getElementById('sptPegawaiList');
+    const div = document.createElement('div');
+    div.className = 'row';
+
+    const select = document.createElement('select');
+    select.className = 'spt-pegawai-select';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = '-- Pilih --';
+    select.appendChild(opt0);
+
+    employees.forEach((e, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = e.nama;
+      select.appendChild(o);
+    });
+
+    div.appendChild(select);
+
+    const rm = document.createElement('span');
+    rm.className = 'remove-row';
+    rm.textContent = 'x';
+    rm.onclick = () => div.remove();
+    div.appendChild(rm);
+
+    container.appendChild(div);
+  }
+
+  function updateSPTPreview() {
+    const no = document.getElementById('sptNo').value;
+    const dasar = document.getElementById('sptDasar').value;
+    const maksud = document.getElementById('sptMaksud').value;
+    const signerType = document.getElementById('sptSignerType').value;
+    const tempat = document.getElementById('sptTempat').value;
+    const rawDate = document.getElementById('sptTanggalKeluar').value;
+    const formattedDate = formatDateIndo(rawDate);
+
+    const pegawaiList = [];
+    document.querySelectorAll('.spt-pegawai-select').forEach(s => {
+      if (s.value !== '') pegawaiList.push(employees[Number(s.value)]);
+    });
+
+    let html = `
+      ${getHeaderHTML(true, signerType)}
+      <br>
+      <div class="doc-title">SURAT PERINTAH TUGAS<br>Nomor : ${no}</div>
+
+      <table class="doc-body"><tr><td>Dasar</td><td>: ${dasar}</td></tr></table>
+
+      <div style="margin-top: 20px; text-align:center; font-weight:bold;">MEMERINTAHKAN</div>
+
+      <div style="margin: 20px 0 10px;"><b>Kepada</b> :</div>
+      <table class="doc-body">
+        ${pegawaiList.map((p,i) => `
+          <tr><td>${i+1}.</td><td>Nama</td><td>: ${p.nama}</td></tr>
+          <tr><td></td><td>Pangkat / Gol.</td><td>: ${p.golongan}</td></tr>
+          <tr><td></td><td>${getNipLabel(p)}.</td><td>: ${p.nip}</td></tr>
+          <tr><td></td><td>Jabatan</td><td>: ${p.jabatan}</td></tr>
+        `).join('')}
+      </table>
+
+      <div style="margin-top: 20px;"><b>Untuk</b> :</div>
+      <p style="margin-left: 30px;">${maksud}</p>
+
+      <div style="
+        margin-top: 50px;
+        width: 260px;
+        margin-left: auto;
+        text-align: left;
+        line-height: 1.6;
+      ">
+    <div>Dikeluarkan di : ${tempat}</div>
+    <div>Pada Tanggal : ${formattedDate}</div>
+    <br><div>${signerType === 'sekda' ? 'Sekretaris Daerah' : 'Kepala Dinas'}<br>
+        Kabupaten Sambas,
+    </div>
+
+    <br><br><br>
+
+    <b><u>${signerType === 'sekda' ? settings.sekda.nama : settings.kadis.nama}
+    </u></b><br>
+
+    ${signerType === 'sekda' ? settings.sekda.pangkat : settings.kadis.pangkat}<br>
+
+    ${getNipDisplay(
+        signerType === 'sekda'
+            ? settings.sekda
+            : settings.kadis
+    )}
+
+</div>
+
+    `;
+
+    document.getElementById('sptPaper').innerHTML = html;
+    document.getElementById('sptPreviewWrapper').style.display = 'flex';
+
+    addToHistory('SPT', pegawaiList.length > 0 ? pegawaiList[0].nama : 'Tanpa Nama', { no, dasar, maksud });
+  }
+
+  // --- SPPD ---
+  function addSPPDFollowerRow() {
+    const id = Date.now();
+    const container = document.getElementById('sppdFollowerList');
+    const div = document.createElement('div');
+    div.className = 'sppd-follower-item';
+    div.dataset.id = id;
+
+    const select = document.createElement('select');
+    select.className = 'follower-select';
+    select.onchange = function() { autoFillFollower(id, this); };
+
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = '-- Pilih Pegawai --';
+    select.appendChild(o0);
+
+    employees.forEach((e, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = e.nama;
+      select.appendChild(o);
+    });
+
+    div.innerHTML = `
+      <div class="row">
+        <label style="font-size:0.85rem; font-weight:bold;">Pengikut:</label>
+      </div>
+      <div class="row" style="margin-left: 10px;">
+        <input type="text" class="f-umur" placeholder="Umur" readonly>
+        <input type="text" class="f-hubungan" placeholder="Hubungan" readonly>
+      </div>
+    `;
+    const firstRow = div.querySelector('.row');
+    firstRow.appendChild(select);
+
+    const rm = document.createElement('span');
+    rm.className = 'remove-row';
+    rm.textContent = 'x';
+    rm.onclick = () => {
+      sppdFollowers = sppdFollowers.filter(f => f.id !== id);
+      div.remove();
+    };
+    firstRow.appendChild(rm);
+
+    container.appendChild(div);
+
+    sppdFollowers.push({ id, nama: '', umur: '', hubungan: '' });
+  }
+
+  function autoFillFollower(id, selectEl) {
+    const idx = sppdFollowers.findIndex(f => f.id == id);
+    if (idx === -1) return;
+
+    if (selectEl.value !== '') {
+      const p = employees[Number(selectEl.value)];
+      sppdFollowers[idx].nama = p.nama;
+      sppdFollowers[idx].umur = p.umur || '-';
+      sppdFollowers[idx].hubungan = p.hubungan || '-';
+    } else {
+      sppdFollowers[idx].nama = '';
+      sppdFollowers[idx].umur = '';
+      sppdFollowers[idx].hubungan = '';
+    }
+
+    const parent = selectEl.closest('.sppd-follower-item');
+    parent.querySelector('.f-umur').value = sppdFollowers[idx].umur;
+    parent.querySelector('.f-hubungan').value = sppdFollowers[idx].hubungan;
+  }
+
+  function fillSPPDData() {
+    const sel = document.getElementById('sppdPegawaiSelect');
+    if (!sel.value) return;
+    const p = employees[Number(sel.value)];
+
+    document.getElementById('sppdMaksud').value = `Dalam rangka perjalanan dinas ${p.nama}`;
+    document.getElementById('sppdAsal').value = "Sambas";
+    document.getElementById('sppdTujuan').value = "Tempat Tujuan";
+    document.getElementById('sppdAngkut').value = "Kendaraan Dinas";
+    document.getElementById('sppdTahun').value = new Date().getFullYear();
+    document.getElementById('sppdKetLain').value = "";
+
+    showToast("Data otomatis terisi");
+  }
+
+  function updateSPPDPreview() {
+    const sel = document.getElementById('sppdPegawaiSelect');
+    if (!sel.value) return showToast("Pilih Pegawai");
+
+    const p = employees[Number(sel.value)];
+    const thn = document.getElementById('sppdTahun').value;
+    const instansi = "DINAS PERPUSTAKAAN DAN KEARSIPAN DAERAH";
+    const mataAnggaran = `TA. ${thn}`;
+    const no = document.getElementById('sppdNo').value;
+    const maksud = document.getElementById('sppdMaksud').value;
+    const asal = document.getElementById('sppdAsal').value;
+    const tujuan = document.getElementById('sppdTujuan').value;
+    const tglBer = document.getElementById('sppdTglBerangkat').value;
+    const tglBal = document.getElementById('sppdTglKembali').value;
+    const angkut = document.getElementById('sppdAngkut').value;
+    const ketLain = document.getElementById('sppdKetLain').value;
+    const formattedDate = formatDateIndo(tglBer);
+
+    const headerHTML = getHeaderHTML(false, 'kadis');
+
+    let html = `
+      ${headerHTML}
+      <br>
+      <div class="doc-title">SURAT PERINTAH PERJALANAN DINAS<br>Nomor : ${no}</div>
+
+      <table class="doc-body">
+        <tr><td class="lbl-idx">1.</td><td>Pejabat yang berwenang yang memberi perintah</td><td colspan="3">: ${instansi}</td></tr>
+        <tr><td class="lbl-idx">2.</td><td>Nama / ${getNipLabel(p)} Pegawai yang diperintahkan</td><td colspan="3">: ${p.nama} / ${p.nip}</td></tr>
+        <tr><td class="lbl-idx"></td><td>a. Pangkat dan golongan</td><td colspan="3">: ${p.golongan}</td></tr>
+        <tr><td class="lbl-idx"></td><td>b. Jabatan</td><td colspan="3">: ${p.jabatan}</td></tr>
+        <tr><td class="lbl-idx"></td><td>c. Gaji Pokok</td><td colspan="3">: ${p.gaji || '-'}</td></tr>
+        <tr><td class="lbl-idx"></td><td>d. Tingkat menurut Peraturan Perjalanan Dinas</td><td colspan="3">: ${p.tingkat || '-'}</td></tr>
+
+        <tr><td class="lbl-idx">4.</td><td>Maksud Perjalanan Dinas</td><td colspan="3">: ${maksud}</td></tr>
+        <tr><td class="lbl-idx">5.</td><td>Alat pengangkutan yang dipergunakan</td><td colspan="3">: ${angkut}</td></tr>
+
+        <tr><td class="lbl-idx">6.</td><td>a. Tempat berangkat</td><td colspan="3">: ${asal}</td></tr>
+        <tr><td class="lbl-idx"></td><td>b. Tempat tujuan</td><td colspan="3">: ${tujuan}</td></tr>
+
+        <tr><td class="lbl-idx">7.</td><td>a. Lamanya Perjalanan Dinas</td><td colspan="3">: ${tglBer} s/d ${tglBal}</td></tr>
+        <tr><td class="lbl-idx"></td><td>b. Tanggal Berangkat</td><td colspan="3">: ${tglBer}</td></tr>
+        <tr><td class="lbl-idx"></td><td>c. Tanggal Harus Kembali</td><td colspan="3">: ${tglBal}</td></tr>
+
+        <tr><td class="lbl-idx">8.</td><td>Pengikut</td><td colspan="3"></td></tr>
+      </table>
+    `;
+
+    const followersValid = sppdFollowers.filter(f => f.nama);
+    if (followersValid.length > 0) {
+      html += `<table class="doc-body" style="margin-bottom:20px;">`;
+      followersValid.forEach((f) => {
+        html += `
+          <tr><td style="border-bottom:1px solid #eee; padding:5px; width:220px; padding-left: 40px;">Nama</td><td style="border-bottom:1px solid #eee; padding:5px;">: ${f.nama}</td></tr>
+          <tr><td style="border-bottom:1px solid #eee; padding:5px; padding-left: 40px;">Umur</td><td style="border-bottom:1px solid #eee; padding:5px;">: ${f.umur}</td></tr>
+          <tr><td style="padding:5px; padding-left: 40px;">Hubungan Keluarga/Keterangan</td><td style="padding:5px;">: ${f.hubungan}</td></tr>
+        `;
+      });
+      html += `</table>`;
+    }
+
+    html += `
+      <table class="doc-body" style="margin-top:10px;">
+        <tr><td class="lbl-idx">9.</td><td>Pembebanan Anggaran</td><td colspan="3"></td></tr>
+        <tr><td class="lbl-idx"></td><td>a. Instansi</td><td colspan="3">: ${instansi}</td></tr>
+        <tr><td class="lbl-idx"></td><td>b. Mata Anggaran</td><td colspan="3">: ${mataAnggaran}</td></tr>
+      </table>
+
+      <table class="doc-body" style="margin-top:10px;">
+        <tr><td class="lbl-idx">10.</td><td>Keterangan Lain-lain</td><td colspan="3">: ${ketLain}</td></tr>
+      </table>
+
+      <div style="
+        margin-top: 50px;
+        width: 250px;
+         margin-left: auto;
+        text-align: left;
+        line-height: 1.6;
+      ">
+      <div>Dikeluarkan di : SAMBAS</div>
+      <div>Pada Tanggal : ${formattedDate}</div>
+     <br>
+      <div>Pengguna Anggaran</div>
+      <div class="signature-space"></div>
+      <div style="font-weight:bold; margin-top:5px;"><u>${settings.kadis.nama}</u></div>
+      <div style="font-size:0.9rem;">${settings.kadis.pangkat}</div>
+      <div style="font-size:0.9rem;">${getNipDisplay(settings.kadis)}</div>
+    </div>
+
+    `;
+
+    document.getElementById('sppdPaper').innerHTML = html;
+    document.getElementById('sppdPreviewWrapper').style.display = 'flex';
+    addToHistory('SPPD', p.nama, { no, maksud, asal, tujuan, tglBer, tglBal });
+  }
+
+  // --- KUITANSI ---
+  
+  const formatRp = (num) => {
+    return new Intl.NumberFormat('id-ID').format(num);
+  };
+
+  function updateKuitansiCalc() {
+    const getVal = (id) => Number(document.getElementById(id).value) || 0;
+    
+    const oh1 = getVal('kwtHarianOH');
+    const rate1 = getVal('kwtHarianRate');
+    const sub1 = oh1 * rate1;
+
+    const oh2 = getVal('kwtInapOH');
+    const rate2 = getVal('kwtInapRate');
+    const pct = getVal('kwtInapPct');
+    const sub2 = oh2 * (rate2 * (pct / 100));
+
+    const rate3 = getVal('kwtTaksiRate');
+    const qty3 = getVal('kwtTaksiQty');
+    const sub3 = rate3 * qty3;
+
+    const sub4 = getVal('kwtTiket');
+    const sub5 = getVal ('kwtTiket1');
+
+    const total = sub1 + sub2 + sub3 + sub4 + sub5;
+    
+    document.getElementById('kwtCalcPreview').innerText = formatRp(total);
+    document.getElementById('kwtJumlah').value = total;
+
+    return {
+        oh1, rate1, sub1,
+        oh2, rate2, pct, sub2,
+        rate3, qty3, sub3,
+        sub4, total,
+        sub5
+    };
+  }
+
+  function updateKuitansi() {
+    const d = updateKuitansiCalc();
+    const numText = formatRp(d.total);
+    
+    const kwtNo = document.getElementById('kwtNo').value || '-';
+    const kwtThn = document.getElementById('kwtTahun').value || new Date().getFullYear();
+    
+    const today = new Date();
+    const dateOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+    const formattedDate = today.toLocaleDateString('id-ID', dateOptions);
+    
+    const empIdx = document.getElementById('kwtPegawaiSelect').value;
+    let nipLabel = "NIP";
+    if(empIdx !== '') {
+        const emp = employees[Number(empIdx)];
+        if(emp && emp.type === 'NIPPPK') nipLabel = "NIPPPK";
+    }
+
+    const bukuNo = document.getElementById('kwtBukuNo')?.value || '-';
+    const bukuTglRaw = document.getElementById('kwtBukuTgl')?.value;
+    const bukuTgl = bukuTglRaw ? formatDateLongID(bukuTglRaw) : formattedDate;
+
+    const html = `
+      ${getHeaderHTML(false, 'kadis')}
+      <br>
+      
+      <div style="display:flex; justify-content:space-between; margin-bottom: 5px;">
+          <div>Nomor Kwitansi : ${kwtNo}</div>
+          <div>Tahun Anggaran : ${kwtThn}</div>
+      </div>
+
+      <div class="doc-title">KUITANSI</div>
+      <table class="doc-body">
+        <tr><td>Terima Dari</td><td>: ${document.getElementById('kwtDari').value}</td></tr>
+        <tr><td>Sebesar</td><td>: Rp. ${numText}</td></tr>
+        <tr><td>Untuk</td><td>: ${document.getElementById('kwtUntuk').value}</td></tr>
+      </table>
+
+      <table class="kuitansi-table">
+        <tr>
+            <td class="col-desc">Uang Harian</td>
+            <td class="col-calc">${d.oh1} OH x Rp. ${formatRp(d.rate1)},-</td>
+            <td class="col-total">Rp. ${formatRp(d.sub1)},- +</td>
+        </tr>
+        <tr>
+            <td class="col-desc">Biaya Penginapan</td>
+            <td class="col-calc">${d.oh2} OH x (Rp. ${formatRp(d.rate2)} x ${d.pct}%)</td>
+            <td class="col-total">Rp. ${formatRp(d.sub2)},- +</td>
+        </tr>
+        <tr>
+            <td class="col-desc">Uang Taksi PP</td>
+            <td class="col-calc">@Rp. ${formatRp(d.rate3)},- x ${d.qty3}</td>
+            <td class="col-total">Rp. ${formatRp(d.sub3)},- +</td>
+        </tr>
+        <tr>
+            <td class="col-desc">biaya transportasi</td>
+            <td class="col-calc">-</td>
+            <td class="col-total">Rp. ${formatRp(d.sub4)},-</td>
+        </tr>
+        <tr>
+            <td class="col-desc">uang representasi</td>
+            <td class="col-calc">-</td>
+            <td class="col-total">Rp. ${formatRp(d.sub5)},-</td>
+        </tr>
+        <tr>
+            <td class="col-desc row-total" colspan="2" style="text-align:right;">Jumlah Total</td>
+            <td class="col-total row-total">Rp. ${numText},-</td>
+        </tr>
+      </table>
+
+      <div style="float:right; text-align:left; width:250px; margin-top: 20px; margin-bottom: 60px;">
+          Sambas, ${formattedDate}<br>
+          Yang Menerima<br><br><br>
+          <b><u>${document.getElementById('kwtPenerima').value}</u></b><br>
+          ${nipLabel}. <span class="nowrap-nip">${document.getElementById('kwtNIPPenerima').value}</span>
+      </div>
+
+      <div class="kwt-footer-grid">
+          <div class="kwt-col">
+              Menyetujui<br>
+              Pengguna Anggaran<br><br>
+              <div class="signature-space-sm"></div>
+              <b><u>${settings.kadis.nama}</u></b><br>
+              <span class="nowrap-nip">${getNipDisplay(settings.kadis)}</span>
+          </div>
+
+          <div class="kwt-col" style="text-align:center;">
+              Dibukukan<br>
+              <div style="display:inline-block; text-align:left; width: 100%; line-height:1.05; margin-top:2px;">
+                  <table style="font-size:9pt; border-collapse:collapse;">
+                      <tr><td style="width:60px; padding:0;">Tanggal</td><td style="white-space:nowrap; padding:0;">: ${bukuTgl}</td></tr>
+                      <tr><td style="width:60px; padding:0;">No</td><td style="white-space:nowrap; padding:0;">: ${bukuNo}</td></tr>
+                  </table>
+              </div>
+          </div>
+
+          <div class="kwt-col">
+              Bendahara<br>
+              Pengeluaran<br><br>
+              <div class="signature-space-sm"></div>
+              <b><u>${settings.bendahara.nama}</u></b><br>
+              <span class="nowrap-nip">${getNipDisplay(settings.bendahara)}</span>
+          </div>
+      </div>
+    `;
+
+    document.getElementById('kuitansiPaper').innerHTML = html;
+    document.getElementById('kuitansiPreviewWrapper').style.display = 'flex';
+    addToHistory('Kuitansi', document.getElementById('kwtPenerima').value || '-', { jumlah: d.total });
+  }
+
+  // --- LAPORAN ---
+  
+  function addLaporanFollowerRow() {
+    const id = Date.now();
+    const container = document.getElementById('laporanFollowerList');
+    const div = document.createElement('div');
+    div.className = 'sppd-follower-item'; 
+    div.dataset.id = id;
+
+    const select = document.createElement('select');
+    select.className = 'follower-select';
+    select.onchange = function() { autoFillLaporanFollower(id, this); };
+
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = '-- Pilih --';
+    select.appendChild(o0);
+
+    employees.forEach((e, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = e.nama;
+      select.appendChild(o);
+    });
+
+    // Hanya ada Select dan Tombol Hapus
+    div.innerHTML = `
+      <div class="row">
+        <select class="follower-select" onchange="autoFillLaporanFollower(${id}, this)"></select>
+        <span class="remove-row" onclick="removeLaporanFollower(${id})">x</span>
+      </div>
+    `;
+    
+    // Re-inject options because innerHTML overwrote select var
+    const newSelect = div.querySelector('select');
+    newSelect.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = '-- Pilih --';
+    newSelect.appendChild(opt0);
+    employees.forEach((e, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = e.nama;
+      newSelect.appendChild(o);
+    });
+
+    container.appendChild(div);
+
+    // Simpan data lengkap (Nama & NIP & Type) untuk keperluan tanda tangan di bawah
+    laporanFollowers.push({ id, nama: '', nip: '', type: 'NIP' });
+  }
+
+  function removeLaporanFollower(id) {
+    laporanFollowers = laporanFollowers.filter(f => f.id !== id);
+    const div = document.querySelector(`div[data-id='${id}']`);
+    if(div) div.remove();
+  }
+
+  function autoFillLaporanFollower(id, selectEl) {
+    const idx = laporanFollowers.findIndex(f => f.id == id);
+    if (idx === -1) return;
+
+    if (selectEl.value !== '') {
+      const p = employees[Number(selectEl.value)];
+      laporanFollowers[idx].nama = p.nama;
+      laporanFollowers[idx].nip = p.nip;
+      laporanFollowers[idx].type = p.type; 
+    } else {
+      laporanFollowers[idx].nama = '';
+      laporanFollowers[idx].nip = '';
+      laporanFollowers[idx].type = 'NIP';
+    }
+  }
+
+  function updateLaporanPreview() {
+    const val = document.getElementById('lapPelaksana').value;
+    let nama = "-";
+    let nipDisplay = "";
+    if (val !== '') {
+        const emp = employees[Number(val)];
+        nama = emp.nama;
+        nipDisplay = getNipDisplay(emp);
+    }
+
+    // Data Pengikut
+    const followersValid = laporanFollowers.filter(f => f.nama);
+    
+    // List Nama Pengikut untuk Tabel Atas (Ringkas)
+    const followerNamesList = followersValid.map(f => f.nama).join(', ');
+
+    // HTML Bagian Tanda Tangan (Nama & NIP Lengkap)
+    let followerSignaturesHTML = '';
+    if (followersValid.length > 0) {
+      followerSignaturesHTML = '<br><br>'; 
+      followersValid.forEach(f => {
+        followerSignaturesHTML += `${f.nama}<br>${getNipDisplay(f)}<br><br>`;
+      });
+    }
+
+    const html = `
+      <div style="text-align:center; font-weight:bold;">LAPORAN PERJALANAN DINAS</div>
+      <br>
+      <table class="doc-body">
+        <tr><td>Dasar</td><td>: ${document.getElementById('lapDasar').value}</td></tr>
+        <tr><td>Pelaksana</td><td>: ${nama}</td></tr>
+        <tr><td>Pengikut</td><td>: ${followerNamesList || '-'}</td></tr>
+        <tr><td>Waktu</td><td>: ${document.getElementById('lapWaktu').value}</td></tr>
+        <tr><td>Tempat</td><td>: ${document.getElementById('lapTempat').value}</td></tr>
+        <tr><td>Maksud</td><td>: ${document.getElementById('lapMaksud').value}</td></tr>
+        <tr><td>Hasil</td><td>: ${document.getElementById('lapHasil').value}</td></tr>
+      </table>
+      <br>
+      <table class="doc-body">
+        <tr><td>Yang membuat laporan</td></tr>
+      </table>
+      <br>${nama}<br>${nipDisplay}
+      
+      ${followerSignaturesHTML}
+
+   `;
+    document.getElementById('laporanPaper').innerHTML = html;
+    document.getElementById('laporanPreviewWrapper').style.display = 'flex';
+    addToHistory('Laporan', nama, {});
+  }
+
+  // --- DOCS (NEW FUNCTIONS) ---
+  function renderDocs() {
+      renderTemplateList();
+      renderArchiveList();
+  }
+
+  // Helper get icon
+  function getFileIcon(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      if (ext === 'pdf') return '<span class="doc-icon file-type-pdf">📄 PDF</span>';
+      if (['doc','docx'].includes(ext)) return '<span class="doc-icon file-type-word">📝 Word</span>';
+      if (['xls','xlsx'].includes(ext)) return '<span class="doc-icon file-type-excel">📊 Excel</span>';
+      return '<span class="doc-icon">📁 File</span>';
+  }
+
+  // --- TEMPLATE LOGIC ---
+  function handleTemplateUpload(input) {
+      const file = input.files[0];
+      if(!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+          try {
+              const newTemplate = {
+                  id: Date.now(),
+                  name: file.name,
+                  type: file.type,
+                  data: e.target.result
+              };
+              templates.push(newTemplate);
+              saveToLocalStorage();
+              renderTemplateList();
+              input.value = ''; // Reset input
+              showToast("Template berhasil ditambahkan");
+          } catch(err) {
+              alert("Gagal menyimpan template. Ukuran file mungkin terlalu besar.");
+          }
+      };
+      reader.readAsDataURL(file);
+  }
+
+  function renderTemplateList() {
+      const container = document.getElementById('templateList');
+      container.innerHTML = '';
+      if(templates.length === 0) {
+          container.innerHTML = '<p style="color:#999; text-align:center;">Belum ada template.</p>';
+          return;
+      }
+      templates.forEach(t => {
+          const div = document.createElement('div');
+          div.className = 'doc-card';
+          div.innerHTML = `
+              <div>
+                  ${getFileIcon(t.name)}
+                  <strong>${t.name}</strong>
+              </div>
+              <div>
+                  <button class="btn btn-xs btn-primary" onclick="downloadFile('${t.id}', 'template')">⬇️ Unduh</button>
+                  <button class="btn btn-xs btn-danger" onclick="deleteDoc('${t.id}', 'template')">Hapus</button>
+              </div>
+          `;
+          container.appendChild(div);
+      });
+  }
+
+  // --- ARCHIVE / LAMPIRAN LOGIC ---
+  function handleArchiveUpload(input) {
+      const files = input.files;
+      if(files.length === 0) return;
+
+      let processed = 0;
+      for(let i=0; i<files.length; i++) {
+          const file = files[i];
+          const reader = new FileReader();
+          reader.onload = function(e) {
+              try {
+                  const newFile = {
+                      id: Date.now() + Math.random(), // Unique ID
+                      name: file.name,
+                      type: file.type,
+                      data: e.target.result,
+                      date: new Date().toLocaleDateString('id-ID')
+                  };
+                  fileArchive.push(newFile);
+                  processed++;
+                  if(processed === files.length) {
+                      saveToLocalStorage();
+                      renderArchiveList();
+                      input.value = '';
+                      showToast(`${processed} file berhasil diarsipkan`);
+                  }
+              } catch(err) {
+                  alert(`Gagal menyimpan ${file.name}. Ukuran file mungkin terlalu besar.`);
+              }
+          };
+          reader.readAsDataURL(file);
+      }
+  }
+
+  function renderArchiveList() {
+      const container = document.getElementById('archiveList');
+      container.innerHTML = '';
+      if(fileArchive.length === 0) {
+          container.innerHTML = '<p style="color:#999; text-align:center;">Arsip kosong.</p>';
+          return;
+      }
+      // Show latest first
+      [...fileArchive].reverse().forEach(f => {
+          const div = document.createElement('div');
+          div.className = 'doc-card';
+          div.innerHTML = `
+              <div>
+                  ${getFileIcon(f.name)}
+                  <div>
+                      <strong>${f.name}</strong><br>
+                      <small style="color:#777;">${f.date}</small>
+                  </div>
+              </div>
+              <div>
+                  <button class="btn btn-xs btn-primary" onclick="downloadFile('${f.id}', 'archive')">⬇️ Unduh</button>
+                  <button class="btn btn-xs btn-danger" onclick="deleteDoc('${f.id}', 'archive')">Hapus</button>
+              </div>
+          `;
+          container.appendChild(div);
+      });
+  }
+
+  // --- SHARED FILE FUNCTIONS ---
+  function downloadFile(id, type) {
+      let arr = type === 'template' ? templates : fileArchive;
+      const file = arr.find(f => String(f.id) === String(id));
+      if(!file) return;
+
+      const a = document.createElement('a');
+      a.href = file.data;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+  }
+
+  function deleteDoc(id, type) {
+      if(!confirm("Hapus file ini?")) return;
+      if(type === 'template') {
+          templates = templates.filter(f => String(f.id) !== String(id));
+          renderTemplateList();
+      } else {
+          fileArchive = fileArchive.filter(f => String(f.id) !== String(id));
+          renderArchiveList();
+      }
+      saveToLocalStorage();
+  }
+
+  // --- UPLOAD PREVIEW (LEGACY) ---
+  function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const preview = document.getElementById('uploadPreview');
+    preview.innerHTML = '';
+    if (file.type.includes('image')) {
+      const reader = new FileReader();
+      reader.onload = e => { preview.innerHTML = `<img src="${e.target.result}" class="preview-img">`; };
+      reader.readAsDataURL(file);
+    } else if (file.type.includes('pdf')) {
+      preview.innerHTML = `<iframe src="${URL.createObjectURL(file)}"></iframe>`;
+    } else {
+      preview.innerHTML = '<p>Format file tidak didukung.</p>';
+    }
+  }
+
+  // --- PRINT ---
+  function printSection(paperId) {
+    const paper = document.getElementById(paperId);
+    if (!paper) return;
+
+    const printContainer = document.getElementById('printContainer');
+    printContainer.innerHTML = paper.outerHTML;
+    
+    setTimeout(() => {
+        window.print();
+        printContainer.innerHTML = '';
+    }, 100);
+  }
+
+  function printAllDocuments() {
+    const container = document.getElementById('printAllContainer');
+    container.innerHTML = '';
+    let count = 0;
+
+    const papers = ['sptPaper', 'sppdPaper', 'kuitansiPaper', 'laporanPaper'];
+    papers.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.innerHTML && el.innerHTML.trim().length > 50) {
+        const wrap = document.createElement('div');
+        wrap.className = 'paper';
+        wrap.innerHTML = el.innerHTML;
+        container.appendChild(wrap);
+        count++;
+      }
+    });
+
+    if (count === 0) return showToast("Belum ada dokumen yang dibuat.");
+
+    const printContainer = document.getElementById('printContainer');
+    printContainer.innerHTML = container.innerHTML;
+    container.innerHTML = '';
+    
+    setTimeout(() => {
+        window.print();
+        printContainer.innerHTML = '';
+    }, 100);
+  }
+
+  // --- TOAST ---
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.innerText = msg;
+    t.className = "show";
+    setTimeout(() => { t.className = t.className.replace("show", ""); }, 3000);
+  }
+</script>
+</body>
+</html>
